@@ -4,8 +4,8 @@ on:
     branches: [main]
     tags: ['speicher-analyse-v*', 'batch-umbenenner-v*']
   pull_request:
-  release:
-    types: [published]
+# Ein Release mit neuem Tag (Oberflaeche oder API) loest den Tag-Push aus;
+# ein zusaetzlicher release-Ausloeser wuerde doppelt bauen.
 
 env:
   # Die Namensaufloesung in den Job-Containern setzt gelegentlich aus.
