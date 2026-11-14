@@ -1,0 +1,71 @@
+name: Bauen
+on:
+  push:
+    branches: [main]
+    tags: ['speicher-analyse-v*', 'batch-umbenenner-v*']
+  pull_request:
+  release:
+    types: [published]
+
+env:
+  # Die Namensaufloesung in den Job-Containern setzt gelegentlich aus.
+  CARGO_NET_RETRY: 10
+  RUSTUP_MAX_RETRIES: 10
+
+jobs:
+  bauen:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Rust und MinGW
+        run: |
+          get() { curl --proto '=https' --tlsv1.2 -sSfL --retry 6 --retry-delay 5 --retry-all-errors "$@"; }
+          for i in 1 2 3; do
+            apt-get update -qq && apt-get install -y -qq gcc-mingw-w64-x86-64 binutils-mingw-w64-x86-64 jq >/dev/null && break
+            [ "$i" -lt 3 ] || exit 1; sleep 10
+          done
+          get -o /tmp/rustup.sh https://sh.rustup.rs
+          sh /tmp/rustup.sh -y --profile minimal --target x86_64-pc-windows-gnu
+          . "$HOME/.cargo/env"
+          rustc --version
+      - name: Werkzeug aus dem Tag bestimmen
+        id: tag
+        run: |
+          ref="${{ gitea.ref }}"
+          case "$ref" in
+            refs/tags/*)
+              tag="${ref#refs/tags/}"; tool="${tag%-v*}"; ver="${tag##*-v}"
+              have=$(sed -n 's/^version = "\(.*\)"/\1/p' "$tool/Cargo.toml" | head -1)
+              [ "$have" = "$ver" ] || { echo "Tag $tag passt nicht zu $tool/Cargo.toml ($have)"; exit 1; }
+              echo "tag=$tag" >> "$GITHUB_OUTPUT"; echo "tool=$tool" >> "$GITHUB_OUTPUT" ;;
+            *) echo "tool=" >> "$GITHUB_OUTPUT" ;;
+          esac
+      - name: Windows-Programme bauen
+        run: |
+          . "$HOME/.cargo/env"
+          bash scripts/bauen.sh ${{ steps.tag.outputs.tool }}
+          ls -la dist
+      - name: Release befuellen
+        if: steps.tag.outputs.tool != ''
+        env:
+          TOKEN: ${{ gitea.token }}
+          API: ${{ gitea.api_url }}/repos/${{ gitea.repository }}
+          TAG: ${{ steps.tag.outputs.tag }}
+        run: |
+          h=(-H "Authorization: token $TOKEN")
+          id=$(curl -sf "${h[@]}" "$API/releases/tags/$TAG" | jq -r .id || true)
+          if [ -z "$id" ] || [ "$id" = null ]; then
+            id=$(curl -sf "${h[@]}" -H 'Content-Type: application/json' -X POST "$API/releases" \
+              -d "$(jq -n --arg t "$TAG" '{tag_name:$t,name:$t,body:"Windows 10/11 (x64), portable .exe ohne Installation."}')" | jq -r .id)
+          fi
+          for f in dist/*; do
+            n=$(basename "$f")
+            old=$(curl -sf "${h[@]}" "$API/releases/$id/assets" | jq -r --arg n "$n" '.[] | select(.name==$n) | .id')
+            [ -z "$old" ] || curl -sf "${h[@]}" -X DELETE "$API/releases/$id/assets/$old"
+            curl -sf "${h[@]}" -F "attachment=@$f" "$API/releases/$id/assets?name=$n" | jq -r '.name + " " + (.size|tostring)'
+          done
+      - name: Bei Fehler melden
+        if: failure()
+        run: |
+          curl -s -H "Authorization: Bearer ${{ secrets.NTFY_TOKEN }}" -H "Title: CI rot: pc-tools" \
+            -d "Bauen fehlgeschlagen: ${{ gitea.server_url }}/${{ gitea.repository }}/actions" "${{ vars.NTFY_URL }}" || true
