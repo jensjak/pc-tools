@@ -1,0 +1,22 @@
+[package]
+name = "laufwerks-info"
+version = "1.0.0"
+edition = "2021"
+
+[dependencies]
+eframe = "0.29"
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+
+[build-dependencies]
+winresource = "0.1"
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+
+[features]
+# Nur für Entwicklung: --screenshot <datei.png> speichert ein Bild der Oberfläche und beendet sich.
+screenshot = []

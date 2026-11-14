@@ -5,8 +5,8 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 TARGET=x86_64-pc-windows-gnu
-declare -A EXE=( [speicher-analyse]=Speicher-Analyse [batch-umbenenner]=Batch-Umbenenner )
-tools=("$@"); [ ${#tools[@]} -gt 0 ] || tools=(speicher-analyse batch-umbenenner)
+declare -A EXE=( [speicher-analyse]=Speicher-Analyse [batch-umbenenner]=Batch-Umbenenner [laufwerks-info]=Laufwerks-Info )
+tools=("$@"); [ ${#tools[@]} -gt 0 ] || tools=(speicher-analyse batch-umbenenner laufwerks-info)
 mkdir -p dist
 for t in "${tools[@]}"; do
   [ -n "${EXE[$t]:-}" ] || { echo "unbekanntes Werkzeug: $t" >&2; exit 1; }

@@ -2,7 +2,7 @@ name: Bauen
 on:
   push:
     branches: [main]
-    tags: ['speicher-analyse-v*', 'batch-umbenenner-v*']
+    tags: ['speicher-analyse-v*', 'batch-umbenenner-v*', 'laufwerks-info-v*']
   pull_request:
 # Ein Release mit neuem Tag (Oberflaeche oder API) loest den Tag-Push aus;
 # ein zusaetzlicher release-Ausloeser wuerde doppelt bauen.
