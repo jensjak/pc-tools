@@ -972,7 +972,13 @@ impl App {
             .frame(Frame::none().fill(Color32::BLACK).inner_margin(Margin { left: 14.0, right: 14.0, top: 10.0, bottom: 8.0 }))
             .show_separator_line(false)
             .show(ctx, |ui| {
-                ui.horizontal(|ui| {
+                // Feste Zeilenhoehe: alle Elemente werden in derselben Hoehe mittig ausgerichtet
+                // (ui.horizontal zentriert nur an der bis dahin erreichten Hoehe, spaetere hoehere Elemente rutschen sonst nach unten).
+                const ZEILE: f32 = 32.0;
+                let breite = ui.available_width();
+                ui.allocate_ui_with_layout(vec2(breite, ZEILE), Layout::left_to_right(Align::Center), |ui| {
+                    ui.set_min_height(ZEILE);
+                    ui.spacing_mut().interact_size.y = 30.0; // gleiche Mindesthoehe fuer alle Knoepfe
                     let (r, _) = ui.allocate_exact_size(vec2(18.0, 18.0), Sense::hover());
                     let p = ui.painter();
                     p.rect_filled(Rect::from_min_size(r.min, vec2(9.0, 18.0)), 2.0, ACCENT);
@@ -986,14 +992,16 @@ impl App {
                             acts.push(Action::ChooseFolder);
                         }
                         if !self.drives.is_empty() {
-                            egui::ComboBox::from_id_salt("drive")
-                                .width(64.0)
-                                .selected_text(self.drives[self.drive_sel.min(self.drives.len() - 1)].root.clone())
-                                .show_ui(ui, |ui| {
-                                    for (i, d) in self.drives.iter().enumerate() {
-                                        ui.selectable_value(&mut self.drive_sel, i, format!("{}   {} frei", d.root, fmt_size(d.free)));
+                            // Menueknopf statt ComboBox: gleiche Hoehe und gleicher Stil wie die anderen Knoepfe
+                            let aktuell = self.drives[self.drive_sel.min(self.drives.len() - 1)].root.clone();
+                            ui.menu_button(format!("{aktuell}  ▾"), |ui| {
+                                for (i, d) in self.drives.iter().enumerate() {
+                                    if ui.selectable_label(self.drive_sel == i, format!("{}   {} frei", d.root, fmt_size(d.free))).clicked() {
+                                        self.drive_sel = i;
+                                        ui.close_menu();
                                     }
-                                });
+                                }
+                            });
                             if ui.button("Laufwerk scannen").clicked() {
                                 acts.push(Action::Scan(PathBuf::from(&self.drives[self.drive_sel].root)));
                             }
@@ -1016,7 +1024,10 @@ impl App {
                             acts.push(Action::Scan(d.root_path.clone()));
                         }
                         ui.with_layout(Layout::right_to_left(Align::Center), |ui| {
-                            ui.add(egui::Slider::new(&mut self.depth, 1..=6).show_value(true));
+                            ui.set_min_height(ZEILE);
+                            // Reihenfolge von rechts: Regler, Wert, Beschriftung -> "Treemap-Tiefe  3  ━━○"
+                            ui.add(egui::Slider::new(&mut self.depth, 1..=6).show_value(false));
+                            ui.label(RichText::new(self.depth.to_string()).font(sb(14.0)).color(TEXT));
                             ui.label(RichText::new("Treemap-Tiefe").color(MUTED));
                         });
                     }
