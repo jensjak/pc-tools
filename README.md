@@ -36,3 +36,7 @@ Unter Windows geht auch direkt `cargo build --release` im jeweiligen Ordner (MSV
 
 - `speicher-analyse/python-prototyp/`: erste Fassung der Speicher-Analyse in Python/tkinter (abgelöst durch die Rust-Fassung, nur zum Nachschlagen).
 - `laufwerks-info`: Windows-Teile (DeviceIoControl) sind per `cfg(windows)` getrennt; unter Linux läuft die Oberfläche mit Beispieldaten (`src/demo.rs`). Mit `--features screenshot` und `--screenshot bild.png` (Umgebungsvariablen `LI_AUSWAHL`, `LI_TAB`, `LI_TEMPO`, `LI_HOEHE`, `LI_FONTS`) lassen sich so Bildschirmfotos unter Xvfb machen. Ohne Oberfläche: `Laufwerks-Info.exe --bericht datei.txt` bzw. `--tempotest <Buchstabe> <MiB> <Sekunden> datei.txt`. SATA-SMART (ATA-Pass-Through/SMART_RCV_DRIVE_DATA) ist bisher nur mit Beispieldaten getestet, echte Tests liefen nur mit NVMe-Laufwerken.
+
+## Lizenz
+
+MIT (siehe [`LICENSE`](LICENSE)).
